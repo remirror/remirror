@@ -110,7 +110,24 @@ useKeymap('Mod-/', toggleCode.original());
 
 **WARNING:** commands return a boolean, which will prevent other key handlers being run when the command returns true.
 
-:::tip
+:::
+
+### Test the shortcut in a remote browser
+
+When Playwright attaches over CDP to a [remote Chrome session](https://cloudbrowser.tv/virtual-browser#virtual-browser-automation), the client and browser can run on different operating systems. Playwright resolves `ControlOrMeta` in the process running Playwright. ProseMirror resolves `Mod` using the browser's platform. Choose the key that matches the editor's browser when testing `Mod-s` across operating systems.
+
+This example assumes the editor's save handler sets a status element to `Saved draft`.
+
+```ts
+const modifier = await page.evaluate(() =>
+  /Mac|iP(hone|[oa]d)/.test(navigator.platform) ? 'Meta' : 'Control',
+);
+await page.locator('.ProseMirror').press(`${modifier}+s`);
+await page
+  .getByRole('status')
+  .filter({ hasText: /^Saved draft$/ })
+  .waitFor();
+```
 
 ## Composing key handlers
 
