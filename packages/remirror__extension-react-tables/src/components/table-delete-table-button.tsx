@@ -138,6 +138,7 @@ export const TableDeleteInnerButton: React.FC<TableDeleteInnerButtonProps> = ({
 
   return (
     <button
+      aria-label='Remove table'
       ref={position.ref}
       onClick={onClick}
       onMouseDown={onMouseDown}
