@@ -154,6 +154,36 @@ describe('Remirror Controlled Component', () => {
     expect(chain.dom).toMatchSnapshot();
   });
 
+  it('applies each controlled composition update before the next transaction', () => {
+    const { manager } = create();
+    const Component = () => {
+      const [state, setState] = useState(() => manager.createState({ content: '' }));
+
+      return (
+        <Remirror
+          {...props}
+          manager={manager}
+          state={state}
+          onChange={(change) => setState(change.state)}
+          autoRender='start'
+        />
+      );
+    };
+
+    strictRender(<Component />);
+    const { view } = manager;
+
+    act(() => {
+      view.dispatch(view.state.tr.insertText('ㅎ').setMeta('composition', 1));
+      expect(view.state.doc.textContent).toBe('ㅎ');
+      view.dispatch(view.state.tr.insertText('하', 1, 2).setMeta('composition', 1));
+      expect(view.state.doc.textContent).toBe('하');
+      view.dispatch(view.state.tr.insertText('한', 1, 2).setMeta('composition', 1));
+    });
+
+    expect(view.state.doc.textContent).toBe('한');
+  });
+
   it('can override updates to the editor state', () => {
     const chain = create();
 
