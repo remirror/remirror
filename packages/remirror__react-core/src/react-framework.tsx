@@ -1,4 +1,5 @@
 import { Dispatch, ReactNode, Ref, SetStateAction } from 'react';
+import { flushSync } from 'react-dom';
 import {
   AnyExtension,
   ErrorConstant,
@@ -162,7 +163,12 @@ export class ReactFramework<Extension extends AnyExtension> extends Framework<
         this.previousStateOverride = this.getState();
       }
 
-      this.onChange({ state, tr, transactions });
+      // ProseMirror compares the next composition update with the current view state.
+      if (tr?.getMeta('composition') != null) {
+        flushSync(() => this.onChange({ state, tr, transactions }));
+      } else {
+        this.onChange({ state, tr, transactions });
+      }
 
       return;
     }
