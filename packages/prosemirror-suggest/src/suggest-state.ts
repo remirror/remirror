@@ -378,6 +378,34 @@ export class SuggestState {
   };
 
   /**
+   * Dismiss an ignored match owned by the caller. Keep addIgnored itself
+   * passive since it can also run inside an appendTransaction handler.
+   *
+   * @internal
+   */
+  dismissIgnored(
+    from: number,
+    onChange: Suggester['onChange'],
+  ): { active: SuggestMatch; notify: boolean } | undefined {
+    const active = this.#next;
+
+    if (
+      !active ||
+      active.range.from !== from ||
+      active.suggester.onChange !== onChange ||
+      !this.shouldIgnoreMatch(active)
+    ) {
+      return;
+    }
+
+    const notify = this.shouldRunExit();
+    this.resetState();
+    // Refresh plugin decorations without dispatching a document or selection change.
+    this.view.updateState(this.view.state);
+    return { active, notify };
+  }
+
+  /**
    * Removes a single match character from the ignored decorations.
    *
    * @remarks
