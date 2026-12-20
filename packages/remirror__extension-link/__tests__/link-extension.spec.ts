@@ -531,6 +531,43 @@ describe('autolinking', () => {
     );
   });
 
+  it('links a URL surrounded by text in one transaction', () => {
+    editor.add(doc(p('<cursor>')));
+    const { view } = editor;
+    const url = 'https://example.org';
+    view.dispatch(view.state.tr.insertText(`(${url})`));
+    expect(editor.doc).toEqualRemirrorDocument(
+      doc(p('(', link({ auto: true, href: url })(url), ')')),
+    );
+  });
+
+  it('keeps a URL unmarked when loading a document', () => {
+    const value = '(https://example.org)';
+    editor.add(doc(p(value)));
+    expect(editor.doc).toEqualRemirrorDocument(doc(p(value)));
+    expect(onUpdateLink).not.toHaveBeenCalled();
+  });
+
+  it('links both URLs inserted together without including surrounding text', () => {
+    editor.add(doc(p('<cursor>')));
+    const { view } = editor;
+    const first = 'https://example.org';
+    const second = 'https://test.com';
+    view.dispatch(view.state.tr.insertText(`See ${first} and ${second} here`));
+    expect(editor.doc).toEqualRemirrorDocument(
+      doc(
+        p(
+          'See ',
+          link({ auto: true, href: first })(first),
+          ' and ',
+          link({ auto: true, href: second })(second),
+          ' here',
+        ),
+      ),
+    );
+    expect(onUpdateLink).toHaveBeenCalledTimes(2);
+  });
+
   it('can parse telephone by overriding extractHref', () => {
     const phoneRegex = /(?:\+?(\d{1,3}))?[(.-]*(\d{3})[).-]*(\d{3})[.-]*(\d{4})(?: *x(\d+))?/;
     const linkRegex =
