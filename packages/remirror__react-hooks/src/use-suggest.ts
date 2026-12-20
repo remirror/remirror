@@ -8,13 +8,13 @@ import {
   SuggestExtension,
 } from '@remirror/core';
 import { hasStateChanged } from '@remirror/extension-positioner';
-import type {
-  ChangeReason,
+import {
+  type ChangeReason,
+  type SuggestChangeHandler,
+  type SuggestChangeHandlerProps,
+  type Suggester,
+  type SuggestState,
   ExitReason,
-  SuggestChangeHandler,
-  SuggestChangeHandlerProps,
-  Suggester,
-  SuggestState,
 } from '@remirror/pm/suggest';
 import {
   useExtensionCustomEvent,
@@ -140,9 +140,35 @@ export function useSuggest(props: UseSuggestProps): UseSuggestReturn {
   );
   useExtensionCustomEvent(SuggestExtension, 'suggester', suggester);
 
+  const addIgnored = useCallback<UseSuggestReturn['addIgnored']>(
+    (options) => {
+      const suggest = helpers.getSuggestState();
+      suggest.addIgnored(options);
+      // Older versions of prosemirror-suggest only record the ignored range.
+      const dismissed = suggest.dismissIgnored?.(options.from, onChange);
+
+      if (!dismissed) {
+        return;
+      }
+
+      const { match, query, text, range } = dismissed.active;
+      stateRef.current = {};
+      setHookState((previous) => ({
+        ...previous,
+        change: undefined,
+        exit: dismissed.notify
+          ? { match, query, text, range, reason: ExitReason.Removed }
+          : undefined,
+        shouldResetChangeState: false,
+        shouldResetExitState: false,
+      }));
+    },
+    [helpers, onChange],
+  );
+
   return useMemo(
     () => ({
-      addIgnored: hookState.addIgnored,
+      addIgnored,
       change: hookState.change,
       exit: hookState.exit,
       clearIgnored: hookState.clearIgnored,
@@ -151,7 +177,7 @@ export function useSuggest(props: UseSuggestProps): UseSuggestReturn {
       setMarkRemoved: hookState.setMarkRemoved,
     }),
     [
-      hookState.addIgnored,
+      addIgnored,
       hookState.change,
       hookState.clearIgnored,
       hookState.exit,
