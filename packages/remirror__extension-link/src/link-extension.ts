@@ -675,7 +675,18 @@ export class LinkExtension extends MarkExtension<LinkOptions> {
                 const fromIsInRange = from >= range.from && from <= range.to;
                 const toIsInRange = to >= range.from && to <= range.to;
 
-                return fromIsInRange || toIsInRange || isNodeSeparated;
+                if (fromIsInRange || toIsInRange || isNodeSeparated) {
+                  return true;
+                }
+
+                // Only extend matching to a URL enclosed by an inline insertion.
+                // Loading or replacing a document must preserve existing link choices.
+                if (prevFrom !== prevTo || from >= range.from || to <= range.to) {
+                  return false;
+                }
+
+                const $from = doc.resolve(from);
+                return $from.parent.inlineContent && $from.sameParent(doc.resolve(to));
               })
               // Avoid overwriting manually created links.
               .filter(
