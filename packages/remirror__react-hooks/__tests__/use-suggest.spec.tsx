@@ -78,3 +78,106 @@ test('should not break when deleting content', () => {
 
   expect(result.current?.change).toBeUndefined();
 });
+
+test('addIgnored immediately exits the active match without editing the document', () => {
+  const editor = RemirrorTestChain.create(createReactManager([]));
+  strictRender(<Wrapper manager={editor.manager} />);
+  act(() => {
+    editor.insertText('/abc');
+  });
+  const { view } = editor.manager;
+  const before = view.state;
+  const change = result.current?.change;
+  expect(change?.text.full).toBe('/abc');
+  expect(view.dom.querySelector('.suggest-test')).not.toBeNull();
+  const target = { from: 1, name: 'test' };
+  act(() => {
+    result.current?.addIgnored(target);
+  });
+  expect(result.current?.change).toBeUndefined();
+  expect(result.current?.exit).toEqual({ ...change, reason: 'delete' });
+  expect(view.dom.querySelector('.suggest-test')).toBeNull();
+  expect(view.state).toBe(before);
+  const exit = result.current?.exit;
+  act(() => {
+    editor.insertText('d');
+  });
+  expect(result.current?.change).toBeUndefined();
+  expect(result.current?.exit).toBe(exit);
+  act(() => {
+    result.current?.removeIgnored(target);
+    editor.insertText('e');
+  });
+  expect(result.current?.change?.text.full).toBe('/abcde');
+  expect(result.current?.exit).toBeUndefined();
+});
+
+test('ignoring another position leaves the current suggestion active', () => {
+  const editor = RemirrorTestChain.create(createReactManager([]));
+  strictRender(<Wrapper manager={editor.manager} />);
+  act(() => {
+    editor.insertText('/old /new');
+  });
+  expect(result.current?.change?.text.full).toBe('/new');
+  const change = result.current?.change;
+  act(() => {
+    result.current?.addIgnored({ from: 1, name: 'test' });
+  });
+  expect(result.current?.change).toBe(change);
+  expect(result.current?.exit).toBeUndefined();
+});
+
+test('ignoreNextExit suppresses only the dismissal event', () => {
+  const editor = RemirrorTestChain.create(createReactManager([]));
+  strictRender(<Wrapper manager={editor.manager} />);
+  act(() => {
+    editor.insertText('/abc');
+  });
+  act(() => {
+    result.current?.ignoreNextExit();
+    result.current?.addIgnored({ from: 1, name: 'test', specific: true });
+  });
+  expect(result.current?.change).toBeUndefined();
+  expect(result.current?.exit).toBeUndefined();
+  act(() => {
+    editor.insertText(' /next');
+  });
+  expect(result.current?.change?.text.full).toBe('/next');
+  act(() => {
+    editor.insertText(' ');
+  });
+  expect(result.current?.exit?.text.full).toBe('/next');
+});
+
+test('specific ignores respect the suggester name and shared ignores dismiss the active match', () => {
+  const editor = RemirrorTestChain.create(createReactManager([]));
+  const Other = () => {
+    useSuggest({ char: '/', name: 'other', priority: 1 });
+    return null;
+  };
+  strictRender(
+    <Remirror manager={editor.manager} autoFocus={true}>
+      <DefaultEditor />
+      <HookConsumer />
+      <Other />
+    </Remirror>,
+  );
+  act(() => {
+    editor.insertText('/abc');
+  });
+  expect(editor.manager.view.dom.querySelector('.suggest-test')).not.toBeNull();
+  act(() => {
+    result.current?.addIgnored({ from: 1, name: 'other', specific: true });
+  });
+  expect(result.current?.change?.text.full).toBe('/abc');
+  act(() => {
+    result.current?.addIgnored({ from: 1, name: 'other' });
+  });
+  expect(result.current?.change).toBeUndefined();
+  expect(result.current?.exit?.text.full).toBe('/abc');
+  const exit = result.current?.exit;
+  act(() => {
+    result.current?.addIgnored({ from: 1, name: 'other' });
+  });
+  expect(result.current?.exit).toBe(exit);
+});
