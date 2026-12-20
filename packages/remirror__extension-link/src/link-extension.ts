@@ -147,7 +147,9 @@ export interface LinkOptions {
   openLinkOnClick?: boolean;
 
   /**
-   * Whether automatic links should be created.
+   * Whether to detect links while typing. Paste rules run independently.
+   * To disable both, set `autoLink: false` and `exclude: { pasteRules: true }`
+   * on the link extension.
    *
    * @defaultValue false
    */
