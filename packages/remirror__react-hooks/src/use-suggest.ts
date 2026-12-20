@@ -36,6 +36,11 @@ import {
  * - The query value, which excludes the matching character (or character regex).
  * - The matching capture groups [FULL_MATCH, MATCHING_CHARACTER, CUSTOM_GROUPS]
  *
+ * Calling `addIgnored` for this hook's active match clears the suggestion
+ * without changing the document or selection. Call `ignoreNextExit` first
+ * to suppress the exit notification. With older versions of
+ * `prosemirror-suggest`, dismissal still waits for the next editor update.
+ *
  * The return value has two keys, `exit` and `change` which can both be
  * `undefined`. The reason for including both the `exit` and `change` return
  * values is that it's possible for both to occur at the the same time during a

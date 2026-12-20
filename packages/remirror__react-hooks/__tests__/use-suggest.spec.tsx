@@ -2,6 +2,7 @@ import { RemirrorTestChain } from 'jest-remirror';
 import React, { FC } from 'react';
 import { act, DefaultEditor, strictRender } from 'testing/react';
 import type { RemirrorManager } from '@remirror/core';
+import { getSuggestPluginState } from '@remirror/pm/suggest';
 import { createReactManager, Remirror } from '@remirror/react-core';
 
 import { useSuggest, UseSuggestReturn } from '../src/use-suggest';
@@ -180,4 +181,30 @@ test('specific ignores respect the suggester name and shared ignores dismiss the
     result.current?.addIgnored({ from: 1, name: 'other' });
   });
   expect(result.current?.exit).toBe(exit);
+});
+
+test('addIgnored still records the ignore with an older suggestion plugin', () => {
+  const editor = RemirrorTestChain.create(createReactManager([]));
+  strictRender(<Wrapper manager={editor.manager} />);
+  act(() => {
+    editor.insertText('/abc');
+  });
+
+  const { view } = editor.manager;
+  const before = view.state;
+  // Only this editor lacks the optional dismissal method.
+  Object.defineProperty(getSuggestPluginState(before), 'dismissIgnored', { value: undefined });
+
+  act(() => {
+    result.current?.addIgnored({ from: 1, name: 'test' });
+  });
+  expect(view.state).toBe(before);
+  expect(result.current?.change?.text.full).toBe('/abc');
+
+  act(() => {
+    editor.insertText('d');
+  });
+  expect(result.current?.change).toBeUndefined();
+  expect(view.dom.querySelector('.suggest-test')).toBeNull();
+  expect(view.state.doc.textContent).toBe('/abcd');
 });
