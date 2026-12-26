@@ -87,10 +87,8 @@ export class NodeFormattingExtension extends PlainExtension<NodeFormattingOption
                 nodeTextAlignment && nodeTextAlignment !== 'none' ? nodeTextAlignment : undefined;
               const lineHeight = nodeLineHeight ? nodeLineHeight : undefined;
 
-              return {
-                // Compose the style string together with the currently set style.
-                style: joinStyles({ marginLeft, textAlign, lineHeight }, style as string),
-              };
+              const styles = joinStyles({ marginLeft, textAlign, lineHeight }, style as string);
+              return styles ? { style: styles } : undefined;
             },
           },
         },

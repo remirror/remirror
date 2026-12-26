@@ -5,6 +5,25 @@ import { NodeFormattingExtension } from '../';
 
 extensionValidityTest(NodeFormattingExtension);
 
+describe('rendered styles', () => {
+  const editor = renderEditor([new NodeFormattingExtension()]);
+  const {
+    nodes: { doc },
+    attributeNodes: { paragraph: p },
+  } = editor;
+
+  it('omits an empty style attribute and preserves existing styles', () => {
+    editor.add(
+      doc(p()('plain'), p({ style: 'color: red;' })('styled'), p({ nodeIndent: 1 })('indented')),
+    );
+
+    const [plain, styled, indented] = editor.view.dom.querySelectorAll('p');
+    expect(plain.hasAttribute('style')).toBe(false);
+    expect(styled.style.color).toBe('red');
+    expect(indented.style.marginLeft).not.toBe('');
+  });
+});
+
 describe('keybindings', () => {
   const extensions = [new NodeFormattingExtension()];
   const editor = renderEditor(extensions);
